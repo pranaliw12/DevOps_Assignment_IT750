@@ -1,0 +1,33 @@
+- hosts: manager
+  become: yes
+  vars:
+    app_dir: /home/ubuntu/myapp
+  tasks:
+    - name: create app directory
+      file:
+        path: "{{ app_dir }}"
+        state: directory
+        owner: ubuntu
+        group: ubuntu
+
+    - name: copy docker stack compose
+      copy:
+        src: ../docker/docker-compose.yml
+        dest: "{{ app_dir }}/docker-compose.yml"
+        owner: ubuntu
+        group: ubuntu
+        mode: 0644
+
+    - name: copy django app and dockerfile to manager (optional)
+      shell: |
+        rm -rf {{ app_dir }}/django_app && mkdir -p {{ app_dir }}/django_app
+        cp -r ../django_app/* {{ app_dir }}/django_app/
+      args:
+        creates: "{{ app_dir }}/django_app/manage.py"
+
+    - name: deploy stack
+      shell: |
+        cd {{ app_dir }}
+        docker stack deploy -c docker-compose.yml myapp
+      args:
+        chdir: "{{ app_dir }}"

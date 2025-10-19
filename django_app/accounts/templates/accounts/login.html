@@ -1,0 +1,15 @@
+<!doctype html>
+<html>
+  <body>
+    <h2>Login</h2>
+    <form method="post">{% csrf_token %}
+      <label>Roll No (username):</label><br/>
+      <input name="username" /><br/>
+      <label>Admission no (password):</label><br/>
+      <input name="password" type="password" /><br/>
+      <button type="submit">Login</button>
+    </form>
+    <p style="color:red">{{ msg }}</p>
+    <p>New? <a href="/register/">Register</a></p>
+  </body>
+</html>

@@ -1,0 +1,33 @@
+- hosts: manager
+  become: yes
+  tasks:
+    - name: initialize swarm
+      shell: |
+        docker swarm init --advertise-addr $(curl -s http://169.254.169.254/latest/meta-data/public-ipv4 || hostname -I | awk '{print $1}')
+      args:
+        creates: /tmp/swarm_initialized
+
+    - name: save manager token
+      shell: docker swarm join-token -q worker
+      register: worker_token
+
+    - name: write token to file
+      copy:
+        dest: /tmp/worker_token
+        content: "{{ worker_token.stdout }}"
+
+- hosts: workers
+  become: yes
+  tasks:
+    - name: fetch manager ip into local var
+      delegate_to: manager
+      run_once: yes
+      shell: curl -s http://169.254.169.254/latest/meta-data/public-ipv4 || hostname -I | awk '{print $1}'
+      register: manager_ip_result
+
+    - name: join swarm
+      shell: |
+        docker swarm join --token $(cat /tmp/worker_token) {{ hostvars[groups['manager'][0]]['ansible_host'] }}:2377
+      args:
+        warn: false
+      ignore_errors: false

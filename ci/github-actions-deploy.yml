@@ -1,0 +1,26 @@
+name: CI-CD Deploy
+
+on:
+  push:
+    branches:
+      - 'IT750'
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: checkout
+        uses: actions/checkout@v4
+
+      - name: Set up SSH key
+        uses: webfactory/ssh-agent@v0.8.1
+        with:
+          ssh-private-key: ${{ secrets.SSH_PRIVATE_KEY }}
+
+      - name: Copy code and deploy (ssh)
+        env:
+          TARGET: ${{ secrets.CONTROLLER_HOST }}
+          SSH_USER: ${{ secrets.SSH_USER }}
+        run: |
+          scp -o StrictHostKeyChecking=no -r . ${SSH_USER}@${TARGET}:/home/${SSH_USER}/repo
+          ssh -o StrictHostKeyChecking=no ${SSH_USER}@${TARGET} "cd ~/repo && ./scripts/bootstrap.sh"
